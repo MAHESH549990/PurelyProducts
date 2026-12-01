@@ -91,7 +91,7 @@ router.get("/logout",(req,res,next)=>{
 });
 
 //profile
-router.get("/profile/location",(req,res)=>{
+router.get("/profile/location",isLoggedIn,(req,res)=>{
   renderPage(req,res,"routes/userAddress.ejs");
 });
 
@@ -156,7 +156,7 @@ router.delete("/profile/:id",isLoggedIn,asyncWrap(async(req,res)=>{
     return item._id!=id;
   });
   us.address=newAddress;
-  us.save();
+  await us.save();
   req.flash("success","Address Deleted");
   res.redirect("/users/profile");
 }));
