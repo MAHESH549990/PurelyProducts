@@ -123,7 +123,7 @@ const recommendationRoutes=require("./user/routes/recommendations.js");
 // Small read-only API used by the React storefront.
 app.get("/api/products", async (req, res, next) => {
   try {
-    const products = await Product.find({}).select("name price image rating description category").lean();
+    const products = await Product.find({}).select("name nameHi price image rating description descriptionHi category categoryHi stock").lean();
     res.json({ products });
   } catch (error) {
     next(error);
@@ -160,7 +160,11 @@ app.use((req,res,next)=>{
 });
 
 app.use((err,req,res,next)=>{
-  let {status=500,message="Some error occured"}=err;
+  if(res.headersSent)return next(err);
+  const status=Number.isInteger(err.status)&&err.status>=400&&err.status<=599?err.status:500;
+  const message=status>=500?"Something went wrong. Please try again.":err.message;
+  if(status>=500)console.error("Request failed:",err.name,err.message);
+  if((req.get("accept")||"").includes("application/json")||req.path.startsWith("/api/"))return res.status(status).json({error:message});
   res.status(status);
   renderPage(req,res,"routes/error.ejs",{message,status});
 });
