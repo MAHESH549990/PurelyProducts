@@ -7,6 +7,7 @@ const Order=require("../../models/orders.js");
 const router=express.Router();
 const stopWords=new Set(["the","and","for","with","from","this","that","what","which","where","how","price","product","products","available","availability","stock","buy","cart","add","please","mujhe","chahiye","kya","hai","hain","ka","ki","ke","ye","mein","me","ko","aur","se","batao","dikhao","kaise"]);
 const synonyms={
+ "फल":["fruit","fruits"],"जूते":["shoes","footwear"],"कपड़े":["fashion","clothing"],"मोबाइल":["mobile","phone"],"किराना":["groceries","grocery"],"सब्जी":["vegetables","grocery"],"लैपटॉप":["laptop","computer"],
  mobile:["mobile","phone","smartphone","electronics"],
  phone:["mobile","phone","smartphone","electronics"],
  kapde:["clothing","fashion","shirt","dress"],
@@ -23,14 +24,14 @@ const synonyms={
  vegetables:["vegetable","grocery","produce"]
 };
 function words(value){
- const base=String(value||"").toLowerCase().normalize("NFKD").replace(/[^\p{L}\p{N}\s]/gu," ").split(/\s+/).filter(token=>token.length>2&&!stopWords.has(token));
+ const base=String(value||"").toLowerCase().normalize("NFC").replace(/[^\p{L}\p{M}\p{N}\s]/gu," ").split(/\s+/).filter(token=>token.length>1&&!stopWords.has(token));
  const expanded=new Set(base);
  for(const token of base)for(const extra of synonyms[token]||[])expanded.add(extra);
  return [...expanded];
 }
 function isCustomer(req){return Boolean(req.user&&req.user.role==="customer");}
 function publicProduct(product,reason){
- return {_id:String(product._id),name:product.name,price:product.price,stock:Number(product.stock??100),rating:Number(product.rating)||0,category:product.category||"Other",image:product.image?.url||"",reason};
+ return {_id:String(product._id),name:product.name,nameHi:product.nameHi,price:product.price,stock:Number(product.stock??100),rating:Number(product.rating)||0,category:product.category||"Other",image:product.image?.url||"",reason};
 }
 
 // Persist meaningful storefront searches for signed-in customers; the capped
@@ -49,10 +50,10 @@ router.get("/",async(req,res,next)=>{
   if(!isCustomer(req))return res.json({personalized:false,products:[]});
   res.set("Cache-Control","private, no-store");
   const [user,cart,orders,catalog]=await Promise.all([
-   User.findById(req.user._id).select("searchHistory cartHistory").populate("cartHistory.product","name category description").lean(),
-   Cart.findOne({user:req.user._id}).populate("items.product","name category description").lean(),
-   Order.find({customer:req.user._id,status:{$ne:"cancelled"}}).select("products createdAt").sort({createdAt:-1}).limit(12).populate("products.product","name category description").lean(),
-   Product.find({stock:{$gt:0}}).select("name price stock rating category description image").lean()
+   User.findById(req.user._id).select("searchHistory cartHistory").populate("cartHistory.product","name nameHi category categoryHi description descriptionHi").lean(),
+   Cart.findOne({user:req.user._id}).populate("items.product","name nameHi category categoryHi description descriptionHi").lean(),
+   Order.find({customer:req.user._id,status:{$ne:"cancelled"}}).select("products createdAt").sort({createdAt:-1}).limit(12).populate("products.product","name nameHi category categoryHi description descriptionHi").lean(),
+   Product.find({stock:{$gt:0}}).select("name nameHi price stock rating category categoryHi description descriptionHi image").lean()
   ]);
   const cartLines=(cart?.items||[]).filter(line=>line.product);
   const bought=(orders||[]).flatMap(order=>(order.products||[]).map(line=>line.product).filter(Boolean));
@@ -62,12 +63,12 @@ router.get("/",async(req,res,next)=>{
   searches.forEach((entry,index)=>{const tokens=words(entry.query);if(tokens.length)signals.push({tokens,weight:Math.max(3,8-index*.45),kind:"search"});});
   (user?.cartHistory||[]).filter(entry=>entry.product).slice(0,20).forEach((entry,index)=>signals.push({tokens:words(entry.product.name),category:entry.product.category,weight:Math.max(2.5,7-index*.2),kind:"cart"}));
   cartLines.forEach(line=>signals.push({tokens:words(line.product.name),category:line.product.category,weight:8,kind:"cart"}));
-  bought.slice(0,20).forEach(product=>signals.push({tokens:words(product.name),category:product.category,weight:5,kind:"order"}));
-  if(!signals.length)return res.json({personalized:false,products:[]});
+  bought.slice(0,20).forEach(product=>signals.push({tokens:words([product.name,product.nameHi].filter(Boolean).join(" ")),category:product.category,weight:5,kind:"order"}));
+  if(!signals.length)return res.json({personalized:false,products:catalog.filter(p=>!excluded.has(String(p._id))).sort((a,b)=>(b.rating||0)-(a.rating||0)).slice(0,6).map(p=>publicProduct(p,"Highly rated available product"))});
   const ranked=catalog.filter(product=>!excluded.has(String(product._id))).map(product=>{
    const nameTokens=new Set(words(product.name));
-   const categoryTokens=new Set(words(product.category));
-   const descriptionTokens=new Set(words(product.description));
+   const categoryTokens=new Set(words([product.category,product.categoryHi].filter(Boolean).join(" ")));
+   const descriptionTokens=new Set(words([product.description,product.descriptionHi].filter(Boolean).join(" ")));
    const productCategory=String(product.category||"").trim().toLowerCase();
    let score=0,reasonKind="search";
    for(const signal of signals){
@@ -89,7 +90,7 @@ router.get("/",async(req,res,next)=>{
    return {product,score,reasonKind};
   }).filter(item=>item.score>=4).sort((a,b)=>b.score-a.score||(b.product.rating||0)-(a.product.rating||0));
   const recommendations=ranked.slice(0,6).map(item=>publicProduct(item.product,item.reasonKind==="cart"?"Similar to items in your cart":item.reasonKind==="order"?"Based on a previous order":"Based on your recent searches"));
-  res.json({personalized:recommendations.length>0,products:recommendations});
+  res.json({personalized:recommendations.length>0,products:recommendations.length?recommendations:catalog.filter(p=>!excluded.has(String(p._id))).sort((a,b)=>(b.rating||0)-(a.rating||0)).slice(0,6).map(p=>publicProduct(p,"Highly rated available product"))});
  }catch(error){next(error);}
 });
 module.exports=router;
