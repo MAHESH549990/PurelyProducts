@@ -240,3 +240,9 @@ body{font-size:15px;line-height:1.55}
     transition: none;
   }
 }
+
+/* Full-width customer navigation highlight, including touch devices. */
+.customer-shell .nav:not(.nav-console)>nav>a{box-sizing:border-box;display:flex;align-items:center;justify-content:center;min-height:44px;padding:10px 16px;border-radius:5px;border:1px solid transparent;white-space:nowrap;text-align:center;font-weight:600;background:transparent;transform:none;box-shadow:none}
+.customer-shell .nav:not(.nav-console)>nav>a:hover,.customer-shell .nav:not(.nav-console)>nav>a:active,.customer-shell .nav:not(.nav-console)>nav>a.active,.customer-shell .nav:not(.nav-console)>nav>a[aria-current="page"]{border-radius:5px;background:#e5f6fb;border-color:#9ed8e8;color:#087fac;box-shadow:none;transform:none;font-weight:600}
+@media(max-width:1000px){.customer-shell .nav:not(.nav-console)>nav{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));align-items:stretch;gap:6px;width:100%;flex:1 0 100%;padding:6px 0;overflow:visible}.customer-shell .nav:not(.nav-console)>nav>a{width:100%;min-width:0;min-height:44px;padding:10px 4px;border-radius:5px;font-size:13px;white-space:nowrap;justify-self:stretch}}
+@media(hover:none),(pointer:coarse){.customer-shell .nav:not(.nav-console)>nav>a:hover:not(.active):not(:active){background:transparent;border-color:transparent;color:#455d69}}
