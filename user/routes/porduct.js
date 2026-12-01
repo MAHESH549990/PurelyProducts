@@ -89,7 +89,7 @@ router.post("/cart/payment/complete",isLoggedIn,validateRequest(demoPaymentSchem
   // Clear only the cart contents represented by this demo checkout session.
   const current=await Cart.findOne({user:req.user._id});
   const currentItems=(current?.items||[]).map(entry=>({product:String(entry.product),quantity:Number(entry.quantity)})).sort((a,b)=>a.product.localeCompare(b.product));
-  const paidItems=[...pending.products].sort((a,b)=>a.product.localeCompare(b.product));
+  const paidItems=pending.products.map(entry=>({product:String(entry.product),quantity:Number(entry.quantity)})).sort((a,b)=>a.product.localeCompare(b.product));
   if(JSON.stringify(currentItems)===JSON.stringify(paidItems)) await Cart.findOneAndDelete({user:req.user._id}).catch(error=>console.error("Unable to clear cart after order",error.message));
   delete req.session.pendingDemoPayment;
   req.flash("success","Items placed successfully");
@@ -160,7 +160,7 @@ router.get("/:id", asyncWrap(async (req, res) => {
         .populate({
             path: "reviews",
             populate: {
-                path: "owner"
+                path: "owner", select: "username"
             }
         });
 
@@ -215,10 +215,11 @@ router.post("/:id/cart",isLoggedIn,validateRequest(cartQuantitySchema),asyncWrap
          }
      });
    }else{
-     cart.items.push({
-      product:id,
-      quantity:quantity
-     });
+     const existing=cart.items.find(item=>String(item.product)===String(id));
+     if(existing){
+       if(existing.quantity+quantity>7){req.flash("error","Maximum 7 units per product.");return res.redirect(`/product/${id}`);}
+       existing.quantity+=quantity;
+     }else cart.items.push({product:id,quantity});
 
      await cart.save();
    }
@@ -233,6 +234,7 @@ router.post("/:id/cart",isLoggedIn,validateRequest(cartQuantitySchema),asyncWrap
 router.delete("/cart/:id", isLoggedIn, asyncWrap(async (req, res) => {
     let { id } = req.params;
     let cart=await Cart.findOne({user:req.user._id});
+    if(!cart)return res.redirect(303,"/product/cart");
     await Cart.findByIdAndUpdate(cart._id,{$pull:{items:{product:id}}});
     req.flash("success","Product deleted form cart");
     res.redirect(303,"/product/cart");
