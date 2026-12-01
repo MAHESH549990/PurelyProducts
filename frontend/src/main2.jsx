@@ -83,7 +83,7 @@ function App(){
  }
  const data=page?.data||{},view=page?.view||'',user=data.currUser,auth=/userLogin\/(login|signup|forgetPass)/.test(view)||/\/users\/(login|signup|updatePassword)/.test(path);
  if(auth){const AuthPage=pageRegistry[view];return AuthPage?<><div className="auth-language">{languageControl}</div><AuthPage submit={submit} notice={notice}/></>:null;}
- return <div className={`app-shell ${user?.role==='admin'?'admin-shell':user?.role==='delivery'?'delivery-shell':'customer-shell'}`}><Header t={t} languageControl={languageControl} user={user} path={path} onCategory={setSelectedCategory} selectedCategory={selectedCategory}/>{notice&&<div className="toast">{notice}<button onClick={()=>setNotice('')}>×</button></div>}<div className="app-content">{loading?<div className="loading">{t("Loading your page…")}</div>:<Screen data={data} view={view} path={path} user={user} submit={submit} selectedCategory={selectedCategory} onCategory={setSelectedCategory}/>}</div><Footer t={t}/>{user?.role!=='admin'&&user?.role!=='delivery'&&<ShopAssistant/>}</div>
+ return <div className={`app-shell ${user?.role==='admin'?'admin-shell':user?.role==='delivery'?'delivery-shell':'customer-shell'}`}><Header t={t} languageControl={languageControl} user={user} path={path} onCategory={setSelectedCategory} selectedCategory={selectedCategory}/>{notice&&<div className="toast">{notice}<button onClick={()=>setNotice('')}>×</button></div>}<div className="app-content">{loading?<div className="loading">{t("Loading your page…")}</div>:<Screen language={language} data={data} view={view} path={path} user={user} submit={submit} selectedCategory={selectedCategory} onCategory={setSelectedCategory}/>}</div><Footer t={t}/>{user?.role!=='admin'&&user?.role!=='delivery'&&<ShopAssistant/>}</div>
 }
 
 function Header({user,path,onCategory,selectedCategory,t,languageControl}){
@@ -122,9 +122,9 @@ function Header({user,path,onCategory,selectedCategory,t,languageControl}){
 }
 function Footer({t}){return <footer className="footer"><div className="footer-main"><div><a href="/product" className="brand inverse"><b>p</b> purely<span>products</span></a><p>{t("Thoughtful finds for everyday living.")}</p></div><div><b>{t("Explore")}</b><a href="/product">{t("Shop the collection")}</a><a href="/users/dashboard">{t("Our story")}</a></div><div><b>{t("Your account")}</b><a href="/users/profile">{t("Profile")}</a><a href="/orders/ordered">{t("Orders")}</a></div><div className="motto">{t("GOOD THINGS, DELIVERED.")}<p>{t("Useful. Lovely. Made for the everyday.")}</p></div></div><div className="legal"><span>© {new Date().getFullYear()} PurelyProducts</span><span>{t("Made with care, for everyday.")}</span></div></footer>}
 
-function Screen({data,view,path,user,submit,selectedCategory,onCategory}) {
+function Screen({language,data,view,path,user,submit,selectedCategory,onCategory}) {
  const Page=pageRegistry[view];
- if(Page)return <Page data={data} view={view} path={path} user={user} submit={submit} selectedCategory={selectedCategory} onCategory={onCategory}/>;
+ if(Page)return <Page language={language} data={data} view={view} path={path} user={user} submit={submit} selectedCategory={selectedCategory} onCategory={onCategory}/>;
  return <main className="section"><div className="empty"><span>✳</span><h3>We couldn’t open that page</h3><p>{data.message||'This page is not available.'}</p><a className="btn outline" href="/product">Explore the shop ↗</a></div></main>;
 }
 

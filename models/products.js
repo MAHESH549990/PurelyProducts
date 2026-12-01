@@ -7,6 +7,9 @@ const productsSchema=Schema({
     type:String,
     required:true,
   },
+  nameHi:{type:String,trim:true},
+  descriptionHi:{type:String,trim:true},
+  categoryHi:{type:String,trim:true},
   price:{
     type:Number,
     required:true,
