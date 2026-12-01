@@ -156,3 +156,87 @@ body{font-size:15px;line-height:1.55}
 .customer-shell .detail-visual .detail-photo-modern:hover>img{transform:none!important}
 @media(max-width:760px){.customer-shell .detail-modern{align-items:start}.customer-shell .detail-photo-modern{width:100%;height:min(78vw,44vh,420px);min-height:250px;max-height:420px;aspect-ratio:auto}.customer-shell .detail-photo-modern img{padding:14px}}
 @media(max-width:420px){.customer-shell .detail-photo-modern{height:min(82vw,42vh,340px);min-height:230px}.customer-shell .detail-photo-modern img{padding:12px}}
+
+
+/* Customer navigation: consistent hover on desktop and clear tap targets on phones.
+   Scoped to the customer shell so admin/delivery consoles stay unchanged. */
+.customer-shell .nav:not(.nav-console)>nav a {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  font-weight: 600;
+  text-decoration: none;
+  transition: background-color .18s ease, color .18s ease, border-color .18s ease;
+}
+.customer-shell .nav:not(.nav-console)>nav a.active,
+.customer-shell .nav:not(.nav-console)>nav a[aria-current="page"] {
+  color: #087fac;
+  background: #eaf7fb;
+  border-color: #ccebf4;
+  font-weight: 700;
+}
+.customer-shell .nav:not(.nav-console)>nav a:focus-visible {
+  outline: 2px solid #078bb8;
+  outline-offset: 2px;
+}
+@media (hover: hover) and (pointer: fine) {
+  .customer-shell .nav:not(.nav-console)>nav a:hover:not(.active) {
+    color: #087fac;
+    background: #f2f9fb;
+    border-color: #e0eef3;
+  }
+}
+@media (max-width: 680px) {
+  .customer-shell .nav:not(.nav-console)>nav {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    flex: 1 0 100%;
+    width: 100%;
+    gap: 6px;
+    min-width: 0;
+    overflow: visible;
+    padding: 9px 0 3px;
+  }
+  .customer-shell .nav:not(.nav-console)>nav a {
+    min-width: 0;
+    min-height: 44px;
+    padding: 10px 4px;
+    border: 1px solid #e5edf0;
+    border-radius: 10px;
+    background: #f5f8fa;
+    color: #455d69;
+    font-size: clamp(12px, 3.3vw, 14px);
+    font-weight: 600;
+    line-height: 1.3;
+    text-align: center;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    box-shadow: none;
+  }
+  .customer-shell .nav:not(.nav-console)>nav a.active,
+  .customer-shell .nav:not(.nav-console)>nav a[aria-current="page"] {
+    background: #e5f6fb;
+    border-color: #9ed8e8;
+    color: #087fac;
+    box-shadow: inset 0 -2px 0 #078bb8;
+  }
+  /* Mobile browsers sometimes retain :hover after a tap. Highlight only the active route. */
+  .customer-shell .nav:not(.nav-console)>nav a:hover:not(.active) {
+    background: #f5f8fa;
+    border-color: #e5edf0;
+    color: #455d69;
+  }
+  .customer-shell .nav:not(.nav-console)>nav a:active {
+    background: #e5f6fb;
+  }
+  .customer-shell .nav:not(.nav-console)>nav a:focus:not(:focus-visible) {
+    outline: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .customer-shell .nav:not(.nav-console)>nav a {
+    transition: none;
+  }
+}
