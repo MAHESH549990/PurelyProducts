@@ -6,19 +6,19 @@ const Product=require("./products.js");
 const cartSchema=new Schema({
   user:{
     type:Schema.Types.ObjectId,
-    ref:"User"
+    ref:"User", required:true, index:true
   },
   items:[
     {
       product:{
         type:Schema.Types.ObjectId,
-        ref:"Product"
+        ref:"Product", required:true
       },
       quantity:{
         type:Number,
         default:1,
         min:1,
-        max:7
+        max:7, validate:{validator:Number.isInteger,message:"Quantity must be a whole number."}
       }
     }
   ]
