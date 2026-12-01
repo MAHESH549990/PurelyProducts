@@ -18,7 +18,7 @@ const synonymGroups=[
  ["fruit","fruits","phal","apple","mango","berry","orange","grape","फल","सेब","आम","अंगूर"],
  ["sports","sport","toy","toys","luggage","travel","fitness","game","खेल","खिलौना","सामान","यात्रा"]
 ];
-const tokenize=value=>String(value||"").toLowerCase().normalize("NFKD").replace(/[^\p{L}\p{N}\s]/gu," ").split(/\s+/).filter(word=>word.length>1&&!stopWords.has(word));
+const tokenize=value=>String(value||"").toLowerCase().normalize("NFC").replace(/[^\p{L}\p{M}\p{N}\s]/gu," ").split(/\s+/).filter(word=>word.length>1&&!stopWords.has(word));
 
 function expandTerms(words){
  const expanded=new Set(words);
@@ -29,7 +29,7 @@ function rankProducts(products,message){
  const words=tokenize(message),expanded=expandTerms(words);
  if(!expanded.size)return [];
  return products.map(product=>{
-  const name=String(product.name||"").toLowerCase(),category=String(product.category||"").toLowerCase(),description=String(product.description||"").toLowerCase();
+  const name=[product.name,product.nameHi].filter(Boolean).join(" ").toLowerCase(),category=[product.category,product.categoryHi].filter(Boolean).join(" ").toLowerCase(),description=[product.description,product.descriptionHi].filter(Boolean).join(" ").toLowerCase();
   let score=0;
   for(const word of expanded){if(name.includes(word))score+=6;if(category.includes(word))score+=4;if(description.includes(word))score+=1;}
   return {product,score};
@@ -66,7 +66,7 @@ function detectTopic(message){
 function productSummary(products,lang){
  if(!products.length)return lang==="hi"?"इस नाम या कैटेगरी से मिलता-जुलता कोई प्रोडक्ट कैटलॉग में नहीं मिला। नाम या कैटेगरी थोड़ा अलग तरीके से लिखकर देखें।":"I couldn’t find a catalog match for that name or category. Try another spelling or a broader category.";
  return products.map(product=>{
-  const stock=Number(product.stock??100);
+  const stock=Number(product.stock??0);
   return lang==="hi"?"• "+product.name+" — "+(stock>0?"स्टॉक में ("+stock+" उपलब्ध)":"अभी स्टॉक में नहीं")+", कीमत ₹"+product.price+".":"• "+product.name+" — "+(stock>0?"In stock ("+stock+" available)":"Currently out of stock")+", ₹"+product.price+".";
  }).join("\n");
 }
@@ -97,9 +97,9 @@ function fallbackAnswer(topic,message,products,inventory,lang){
   privacy:hi?"मैं इस बातचीत में केवल कैटलॉग से प्रोडक्ट जानकारी देखता हूँ। मैं पासवर्ड, कार्ड विवरण या निजी ऑर्डर जानकारी नहीं माँगता।":"I use the product catalog to answer shopping questions. I won’t ask for your password, card details, or private order information.",
  };
  if(fixed[topic])return fixed[topic];
- if(topic==="catalog")return categoryList(inventory,lang)+"\n"+productSummary(inventory.filter(product=>Number(product.stock??100)>0).sort((a,b)=>Number(b.rating||0)-Number(a.rating||0)).slice(0,5),lang);
+ if(topic==="catalog")return categoryList(inventory,lang)+"\n"+productSummary(inventory.filter(product=>Number(product.stock??0)>0).sort((a,b)=>Number(b.rating||0)-Number(a.rating||0)).slice(0,5),lang);
  if(topic==="catalogSort"){
-  const available=inventory.filter(product=>Number(product.stock??100)>0);
+  const available=inventory.filter(product=>Number(product.stock??0)>0);
   const text=String(message).toLowerCase();
   const cheapest=/cheapest|lowest price|lowest priced|least expensive|सबसे सस्ता|सबसे कम कीमत|कम कीमत वाला/.test(text);
   const highestPrice=/most expensive|highest price|highest priced|सबसे महंगा|सबसे ज्यादा कीमत/.test(text);
@@ -112,7 +112,7 @@ function fallbackAnswer(topic,message,products,inventory,lang){
    highestPrice?(lang==="hi"?"सबसे ज्यादा कीमत वाले उपलब्ध प्रोडक्ट":"Highest-priced in-stock products"):
    (lang==="hi"?"सबसे ज्यादा रेटिंग वाले उपलब्ध प्रोडक्ट":"Top-rated in-stock products");
   return heading+":\n"+top.map((product,index)=>{
-   const stock=Number(product.stock??100);
+   const stock=Number(product.stock??0);
    return `${index+1}. ${product.name} — ₹${product.price}${!cheapest&&!highestPrice?` · ★ ${Number(product.rating||0).toFixed(1)}`:""} · ${lang==="hi"?`स्टॉक ${stock}`:`${stock} in stock`}`;
   }).join("\n");
  }
@@ -145,12 +145,14 @@ router.post("/",rateLimit,async(req,res)=>{
   if(!message||message.length>500)return res.status(400).json({error:"Please enter a question under 500 characters."});
   const language=detectLanguage(message,req.body?.language);
   const topic=detectTopic(message);
-  const inventory=await Product.find({}).select("name price stock category description image rating").limit(500).lean();
-  const requestedProducts=isProductQuestion(topic,message,inventory);
+  const inventory=await Product.find({}).select("name nameHi price stock category categoryHi description descriptionHi image rating").limit(500).lean();
+  const budgetMatch=message.match(/(?:under|below|up to|within|budget|₹|rs\.?|रुपये)\s*₹?\s*(\d+(?:,\d{3})*(?:\.\d+)?)/iu)||message.match(/(\d+(?:,\d{3})*)\s*(?:रुपये|रुपए)?\s*(?:से कम|तक)/u);
+  const budget=budgetMatch?Number(budgetMatch[1].replace(/,/g,"")):null;
+  const requestedProducts=budget!==null||isProductQuestion(topic,message,inventory);
   const text=message.toLowerCase();
   let matches=requestedProducts?rankProducts(inventory,message):[];
   if(topic==="catalogSort"){
-   const available=inventory.filter(product=>Number(product.stock??100)>0);
+   const available=inventory.filter(product=>Number(product.stock??0)>0);
    const cheapest=/cheapest|lowest price|lowest priced|least expensive|सबसे सस्ता|सबसे कम कीमत|कम कीमत वाला/.test(text);
    const highestPrice=/most expensive|highest price|highest priced|सबसे महंगा|सबसे ज्यादा कीमत/.test(text);
    matches=(cheapest?[...available].sort((a,b)=>Number(a.price)-Number(b.price)):
@@ -159,7 +161,8 @@ router.post("/",rateLimit,async(req,res)=>{
   }
   if(matches.length&&/cheapest|lowest price|सबसे सस्ता|कम कीमत/.test(text))matches.sort((a,b)=>Number(a.price)-Number(b.price));
   if(matches.length&&/top rated|best rated|highest rated|सबसे अच्छी रेटिंग/.test(text))matches.sort((a,b)=>Number(b.rating||0)-Number(a.rating||0));
-  const products=matches.map(product=>({_id:String(product._id),name:product.name,price:product.price,stock:Number(product.stock??100),category:product.category||"Other",image:product.image?.url||""}));
+  if(budget!==null){const available=inventory.filter(p=>Number(p.stock)>0&&Number(p.price)<=budget);matches=rankProducts(available,message);if(!matches.length&&!tokenize(message).some(w=>!/^\d+$/.test(w)&&!["under","below","up","within","budget","rs","रुपये","तक","कम"].includes(w)))matches=available.sort((a,b)=>b.rating-a.rating).slice(0,6);}
+  const products=matches.map(product=>({_id:String(product._id),name:product.name,nameHi:product.nameHi,price:product.price,stock:Number(product.stock??0),category:product.category||"Other",image:product.image?.url||""}));
   const apiKey=process.env.GEMINI_API_KEY;
   let answer="",source="store-guide";
   if(apiKey&&topic==="other"&&!requestedProducts){
@@ -181,6 +184,7 @@ router.post("/",rateLimit,async(req,res)=>{
     if(response.ok){answer=cleanResponseText(await response.json());source="gemini";}else console.error("Gemini chat API returned",response.status);
    }catch(error){console.error("Gemini chat request failed:",error.message);}
   }
+  if(budget!==null)answer=matches.length?productSummary(matches,language):(language==="hi"?"इस बजट में कोई मेल खाता उपलब्ध उत्पाद नहीं मिला।":"No matching in-stock products were found within that budget.");
   if(!answer)answer=topic==="catalogSort"?fallbackAnswer(topic,message,matches,inventory,language):requestedProducts?productSummary(matches,language):fallbackAnswer(topic,message,matches,inventory,language);
   res.json({answer,language,products,source,aiEnabled:Boolean(apiKey)});
  }catch(error){console.error("Shop assistant error:",error);res.status(500).json({error:"I couldn’t check the catalog right now. Please try again."});}
