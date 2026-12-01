@@ -70,27 +70,30 @@ router.post("/cart/payment/complete",isLoggedIn,validateRequest(demoPaymentSchem
   }
   const savedAddress=req.user.address?.[req.user.address.length-1];
   const deliveryAddress=savedAddress?{location:savedAddress.location,city:savedAddress.city,state:savedAddress.state}:undefined;
-  const reserved=[];
   let placed;
   try{
-    for(const line of pending.products){
-      const quantity=Number(line.quantity)||0;
-      await Product.updateOne({_id:line.product,stock:{$exists:false}},{$set:{stock:100}});
-      const updated=await Product.findOneAndUpdate({_id:line.product,stock:{$gte:quantity}},{$inc:{stock:-quantity}},{new:true});
-      if(!updated)throw Object.assign(new Error("A product in your cart no longer has enough stock. Your cart has been kept."),{status:409});
-      reserved.push({product:line.product,quantity});
-    }
-    placed=await Order.create({customer:req.user._id,products:pending.products,totalAmount:pending.orderTotal,discountPercent:pending.discountPercent,discountAmount:pending.discountAmount,deliveryCharge:pending.deliveryCharge,deliveryAddress,paymentProvider:"demo",paymentId,paymentOrderId:demoSessionId,paymentStatus:"paid"});
+    await Order.db.transaction(async session=>{
+      placed=await Order.findOne({paymentId,customer:req.user._id}).session(session);
+      if(placed)return;
+      const current=await Cart.findOne({user:req.user._id}).session(session);
+      const normalize=items=>items.map(entry=>({product:String(entry.product),quantity:Number(entry.quantity)})).sort((a,b)=>a.product.localeCompare(b.product));
+      if(!current||JSON.stringify(normalize(current.items))!==JSON.stringify(normalize(pending.products)))throw Object.assign(new Error("Your cart changed. Please restart checkout."),{status:409});
+      for(const line of pending.products){
+        const quantity=Number(line.quantity);
+        if(!Number.isInteger(quantity)||quantity<1||quantity>7)throw Object.assign(new Error("Invalid cart quantity. Please restart checkout."),{status:409});
+        const updated=await Product.findOneAndUpdate({_id:line.product,stock:{$gte:quantity}},{$inc:{stock:-quantity}},{new:true,session});
+        if(!updated)throw Object.assign(new Error("A product in your cart no longer has enough stock. Your cart has been kept."),{status:409});
+      }
+      [placed]=await Order.create([{customer:req.user._id,products:pending.products,totalAmount:pending.orderTotal,discountPercent:pending.discountPercent,discountAmount:pending.discountAmount,deliveryCharge:pending.deliveryCharge,deliveryAddress,paymentProvider:"demo",paymentId,paymentOrderId:demoSessionId,paymentStatus:"paid"}],{session});
+      await Cart.deleteOne({_id:current._id},{session});
+    });
   }catch(error){
-    await Promise.all(reserved.map(line=>Product.updateOne({_id:line.product},{$inc:{stock:line.quantity}}).catch(()=>null)));
     if(error.status===409)return res.status(409).json({error:error.message});
-    throw error;
+    if(error.code===11000){
+      placed=await Order.findOne({paymentId,customer:req.user._id});
+      if(!placed)throw error;
+    }else throw error;
   }
-  // Clear only the cart contents represented by this demo checkout session.
-  const current=await Cart.findOne({user:req.user._id});
-  const currentItems=(current?.items||[]).map(entry=>({product:String(entry.product),quantity:Number(entry.quantity)})).sort((a,b)=>a.product.localeCompare(b.product));
-  const paidItems=pending.products.map(entry=>({product:String(entry.product),quantity:Number(entry.quantity)})).sort((a,b)=>a.product.localeCompare(b.product));
-  if(JSON.stringify(currentItems)===JSON.stringify(paidItems)) await Cart.findOneAndDelete({user:req.user._id}).catch(error=>console.error("Unable to clear cart after order",error.message));
   delete req.session.pendingDemoPayment;
   req.flash("success","Items placed successfully");
   res.json({success:true,redirect:"/orders/ordered",orderId:String(placed._id)});
@@ -201,10 +204,11 @@ router.post("/:id/cart",isLoggedIn,validateRequest(cartQuantitySchema),asyncWrap
    let quantity=Number(req.body.quantity);
    const product=await Product.findById(id);
    if(!product){req.flash("error","Product not found.");return res.redirect("/product");}
-   const stock=Number(product.stock??100);
+   const stock=Number(product.stock??0);
    if(!Number.isInteger(quantity)||quantity<1){req.flash("error","Choose a valid quantity.");return res.redirect(`/product/${id}`);}
    let cart=await Cart.findOne({user:req.user._id});
    const alreadyInCart=(cart?.items||[]).filter(item=>String(item.product)===String(id)).reduce((sum,item)=>sum+(Number(item.quantity)||0),0);
+   if(alreadyInCart+quantity>7){req.flash("error","Maximum 7 units per product.");return res.redirect(`/product/${id}`);}
    if(alreadyInCart+quantity>stock){req.flash("error",stock<1?"This item is out of stock.":`Only ${Math.max(0,stock-alreadyInCart)} more unit(s) are available.`);return res.redirect(`/product/${id}`);}
    if(!cart){
      cart=await Cart.insertOne({
