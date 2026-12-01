@@ -1,10 +1,13 @@
 const joi=require("joi");
 module.exports.productSchema=joi.object({
-  name:joi.string().required(),
-  description:joi.string().required(),
-  price:joi.number().required().min(0),
+  name:joi.string().trim().max(200).required(),
+  nameHi:joi.string().trim().max(200).allow("").optional(),
+  descriptionHi:joi.string().trim().max(10000).allow("").optional(),
+  categoryHi:joi.string().trim().max(100).allow("").optional(),
+  description:joi.string().trim().max(10000).required(),
+  price:joi.number().required().min(1),
   costPrice:joi.number().required().min(0),
-  stock:joi.number().integer().min(0).default(100),
+  stock:joi.number().integer().min(0).max(1000000).default(0),
   image:joi.object({
      url:joi.string().required()
   }).required(),
@@ -38,7 +41,7 @@ module.exports.addressSchema=joi.object({
   city:joi.string().trim().min(2).max(100).required(),
   location:joi.string().trim().min(4).max(300).required()
 }).required();
-module.exports.cartQuantitySchema=joi.object({quantity:joi.number().integer().min(1).max(100).required()}).required();
+module.exports.cartQuantitySchema=joi.object({quantity:joi.number().integer().min(1).max(7).required()}).required();
 module.exports.demoPaymentSchema=joi.object({
   demoSessionId:joi.string().guid({version:['uuidv4']}).required(),
   cardholderName:joi.string().trim().min(2).max(80).required()
