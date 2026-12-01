@@ -13,7 +13,13 @@ import './styles9.css';
 import ShopAssistant from './components/ShopAssistant';
 
 const productCategories=['Groceries','Premium Fruits','Home & Kitchen','Fashion','Electronics','Beauty','Home Improvement','Sports, Toys & Luggage'];
+const hindi = {"Shop":"खरीदारी","Cart":"कार्ट","Orders":"ऑर्डर","Profile":"प्रोफ़ाइल","Overview":"डैशबोर्ड","Assigned orders":"सौंपे गए ऑर्डर","On route":"रास्ते में","History":"इतिहास","Earnings":"कमाई","Sign out":"लॉग आउट","Sign in":"लॉग इन","Create account ↗":"खाता बनाएँ ↗","DELIVERY CONSOLE":"डिलीवरी डैशबोर्ड","Loading your page…":"पेज लोड हो रहा है…","Groceries":"किराना","Premium Fruits":"फल","Home & Kitchen":"घर और रसोई","Fashion":"फ़ैशन","Electronics":"इलेक्ट्रॉनिक्स","Beauty":"सौंदर्य","Home Improvement":"घर की सजावट","Sports, Toys & Luggage":"खेल, खिलौने और सामान","Thoughtful finds for everyday living.":"रोज़मर्रा की ज़रूरतों के लिए उपयोगी उत्पाद।","Explore":"देखें","Shop the collection":"उत्पाद देखें","Our story":"हमारे बारे में","Your account":"आपका खाता","GOOD THINGS, DELIVERED.":"अच्छे उत्पाद, आपके घर तक।","Useful. Lovely. Made for the everyday.":"रोज़मर्रा के लिए उपयोगी और सुंदर।","Made with care, for everyday.":"आपकी ज़रूरतों का ध्यान रखते हुए।"};
 function App(){
+ const [language,setLanguage]=useState(()=>localStorage.getItem('purely-language')==='hi'?'hi':'en');
+ const t=text=>language==='hi'?(hindi[text]||text):text;
+ useEffect(()=>{document.documentElement.lang=language;localStorage.setItem('purely-language',language)},[language]);
+ const languageControl=<div className="language-switch" role="group" aria-label="Language"><button type="button" aria-pressed={language==='en'} onClick={()=>setLanguage('en')}>English</button><button type="button" lang="hi" aria-pressed={language==='hi'} onClick={()=>setLanguage('hi')}>हिन्दी</button></div>;
+
  const [path,setPath]=useState(location.pathname+location.search),[page,setPage]=useState(null),[loading,setLoading]=useState(true),[notice,setNotice]=useState(''),[selectedCategory,setSelectedCategory]=useState('All');const skipNextLoad=useRef(false);
  async function load(to=path){setLoading(true);setNotice('');try{let target=to==='/'?'/product':to;let r=await fetch(target,{headers:{Accept:'application/json'},credentials:'same-origin',cache:'no-store'});if(r.redirected){const u=new URL(r.url),dest=u.pathname+u.search;if(dest!==target){history.replaceState({},'',dest);setPath(dest);return}}let type=r.headers.get('content-type')||'';if(type.includes('application/json')){let d=await r.json();if(d.redirect){go(d.redirect);return}setPage(d);setNotice(d.data?.error?.[0]||d.data?.success?.[0]||'')}else if(target==='/product'){let d=await fetch('/api/products').then(x=>x.json());setPage({view:'routes/home.ejs',data:{allProducts:d.products||[]}})}else setPage({view:'routes/error.ejs',data:{message:'This page could not be loaded.'}})}catch{setPage({view:'routes/error.ejs',data:{message:'Could not load this page. Please try again.'}})}finally{setLoading(false)}}
  useEffect(()=>{
@@ -76,11 +82,11 @@ function App(){
   }
  }
  const data=page?.data||{},view=page?.view||'',user=data.currUser,auth=/userLogin\/(login|signup|forgetPass)/.test(view)||/\/users\/(login|signup|updatePassword)/.test(path);
- if(auth){const AuthPage=pageRegistry[view];return AuthPage?<AuthPage submit={submit} notice={notice}/>:null;}
- return <div className={`app-shell ${user?.role==='admin'?'admin-shell':user?.role==='delivery'?'delivery-shell':'customer-shell'}`}><Header user={user} path={path} onCategory={setSelectedCategory} selectedCategory={selectedCategory}/>{notice&&<div className="toast">{notice}<button onClick={()=>setNotice('')}>×</button></div>}<div className="app-content">{loading?<div className="loading">Loading your page…</div>:<Screen data={data} view={view} path={path} user={user} submit={submit} selectedCategory={selectedCategory} onCategory={setSelectedCategory}/>}</div><Footer/>{user?.role!=='admin'&&user?.role!=='delivery'&&<ShopAssistant/>}</div>
+ if(auth){const AuthPage=pageRegistry[view];return AuthPage?<><div className="auth-language">{languageControl}</div><AuthPage submit={submit} notice={notice}/></>:null;}
+ return <div className={`app-shell ${user?.role==='admin'?'admin-shell':user?.role==='delivery'?'delivery-shell':'customer-shell'}`}><Header t={t} languageControl={languageControl} user={user} path={path} onCategory={setSelectedCategory} selectedCategory={selectedCategory}/>{notice&&<div className="toast">{notice}<button onClick={()=>setNotice('')}>×</button></div>}<div className="app-content">{loading?<div className="loading">{t("Loading your page…")}</div>:<Screen data={data} view={view} path={path} user={user} submit={submit} selectedCategory={selectedCategory} onCategory={setSelectedCategory}/>}</div><Footer t={t}/>{user?.role!=='admin'&&user?.role!=='delivery'&&<ShopAssistant/>}</div>
 }
 
-function Header({user,path,onCategory,selectedCategory}){
+function Header({user,path,onCategory,selectedCategory,t,languageControl}){
  const admin=user?.role==='admin',delivery=user?.role==='delivery',consoleNav=admin||delivery;
  const links=admin?[
   ['Overview','/admin'],['Products','/admin/products'],['Inventory','/admin/inventory'],['Earnings','/admin/earnings'],
@@ -99,22 +105,22 @@ function Header({user,path,onCategory,selectedCategory}){
   <header className={`topbar ${consoleNav?'topbar-console':''}`}>
    <div className={`nav ${consoleNav?'nav-console':''}`}>
     <a href="/product" className="brand"><b>p</b> Purely<span>Products</span></a>
-    {consoleNav&&<span className="admin-console-label">{admin?'ADMIN CONSOLE':'DELIVERY CONSOLE'}</span>}
+    {consoleNav&&<span className="admin-console-label">{admin?'ADMIN CONSOLE':t('DELIVERY CONSOLE')}</span>}
     <nav className={consoleNav?'console-nav':''} aria-label={admin?'Admin navigation':delivery?'Delivery navigation':'Shop navigation'}>
      {links.map(([name,href])=>{
       const active=href===activeHref;
-      return <a className={active?'active':''} href={href} key={href} aria-current={active?'page':undefined} title={name}>{name}</a>;
+      return <a className={active?'active':''} href={href} key={href} aria-current={active?'page':undefined} title={t(name)}>{t(name)}</a>;
      })}
     </nav>
-    <div className="nav-user">
-     {user?<><a className="user-dot" href={profileHref} aria-label="Account profile">{(user.username||'U')[0].toUpperCase()}</a><a href={logoutHref}>Sign out</a></>:<><a href="/users/login">Sign in</a><a className="join" href="/users/signup">Create account ↗</a></>}
+    <div className="nav-user">{languageControl}
+     {user?<><a className="user-dot" href={profileHref} aria-label="Account profile">{(user.username||'U')[0].toUpperCase()}</a><a href={logoutHref}>{t("Sign out")}</a></>:<><a href="/users/login">{t("Sign in")}</a><a className="join" href="/users/signup">{t("Create account ↗")}</a></>}
     </div>
    </div>
   </header>
-  {!admin&&!delivery&&<div className="category-bar"><div>{productCategories.map((category,index)=><button className={category===selectedCategory?'category-selected':''} type="button" onClick={()=>{onCategory(category);document.getElementById('collection')?.scrollIntoView({behavior:'smooth'})}} key={category}>{category}<span>{[0,2,4,5].includes(index)?'⌄':''}</span></button>)}</div></div>}
+  {!admin&&!delivery&&<div className="category-bar"><div>{productCategories.map((category,index)=><button className={category===selectedCategory?'category-selected':''} type="button" onClick={()=>{onCategory(category);document.getElementById('collection')?.scrollIntoView({behavior:'smooth'})}} key={category}>{t(category)}<span>{[0,2,4,5].includes(index)?'⌄':''}</span></button>)}</div></div>}
  </>;
 }
-function Footer(){return <footer className="footer"><div className="footer-main"><div><a href="/product" className="brand inverse"><b>p</b> purely<span>products</span></a><p>Thoughtful finds for everyday living.</p></div><div><b>Explore</b><a href="/product">Shop the collection</a><a href="/users/dashboard">Our story</a></div><div><b>Your account</b><a href="/users/profile">Profile</a><a href="/orders/ordered">Orders</a></div><div className="motto">GOOD THINGS, DELIVERED.<p>Useful. Lovely. Made for the everyday.</p></div></div><div className="legal"><span>© {new Date().getFullYear()} PurelyProducts</span><span>Made with care, for everyday.</span></div></footer>}
+function Footer({t}){return <footer className="footer"><div className="footer-main"><div><a href="/product" className="brand inverse"><b>p</b> purely<span>products</span></a><p>{t("Thoughtful finds for everyday living.")}</p></div><div><b>{t("Explore")}</b><a href="/product">{t("Shop the collection")}</a><a href="/users/dashboard">{t("Our story")}</a></div><div><b>{t("Your account")}</b><a href="/users/profile">{t("Profile")}</a><a href="/orders/ordered">{t("Orders")}</a></div><div className="motto">{t("GOOD THINGS, DELIVERED.")}<p>{t("Useful. Lovely. Made for the everyday.")}</p></div></div><div className="legal"><span>© {new Date().getFullYear()} PurelyProducts</span><span>{t("Made with care, for everyday.")}</span></div></footer>}
 
 function Screen({data,view,path,user,submit,selectedCategory,onCategory}) {
  const Page=pageRegistry[view];
