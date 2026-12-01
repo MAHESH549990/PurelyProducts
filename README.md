@@ -1,163 +1,179 @@
-<div align="center">
+# PurelyProducts
 
-# PurelyProducts 🛍️
+**A full-stack e-commerce marketplace with intelligent product discovery and role-based order fulfilment.**
 
-### A full-stack marketplace for thoughtful everyday shopping
+[![Live demo](https://img.shields.io/badge/Live-Demo-087fac)](https://purelyproducts.onrender.com)
+[![React](https://img.shields.io/badge/Frontend-React-61dafb)](https://react.dev/)
+[![Express](https://img.shields.io/badge/Backend-Express-333333)](https://expressjs.com/)
+[![MongoDB](https://img.shields.io/badge/Database-MongoDB-47a248)](https://www.mongodb.com/)
 
-[![Live Demo](https://img.shields.io/badge/Live-demo-0797c5?style=for-the-badge&logo=render&logoColor=white)](https://purelyproducts.onrender.com)
-[![React](https://img.shields.io/badge/Frontend-React%20%2B%20Vite-61dafb?style=for-the-badge&logo=react&logoColor=black)](https://react.dev/)
-[![Node.js](https://img.shields.io/badge/Backend-Node.js-43853d?style=for-the-badge&logo=nodedotjs&logoColor=white)](https://nodejs.org/)
-[![MongoDB](https://img.shields.io/badge/Database-MongoDB-47a248?style=for-the-badge&logo=mongodb&logoColor=white)](https://www.mongodb.com/)
-[![GitHub](https://img.shields.io/badge/Source-GitHub-181717?style=for-the-badge&logo=github)](https://github.com/MAHESH549990/PurelyProducts)
+[Explore the live application](https://purelyproducts.onrender.com/product) · [Source code](https://github.com/MAHESH549990/PurelyProducts)
 
-**React storefront · Express and MongoDB backend · Customer, admin, and delivery workflows**
+> Academic and portfolio project. Checkout is simulated; no real payment is collected.
 
-</div>
+## Contents
 
----
+- [Project overview](#project-overview)
+- [Features by role](#features-by-role)
+- [System architecture](#system-architecture)
+- [Intelligent shopping](#intelligent-shopping)
+- [Checkout and business rules](#checkout-and-business-rules)
+- [Technology stack](#technology-stack)
+- [Repository structure](#repository-structure)
+- [Getting started](#getting-started)
+- [API reference](#api-reference)
+- [Deployment and costs](#deployment-and-costs)
+- [Security and limitations](#security-and-limitations)
+- [Testing and troubleshooting](#testing-and-troubleshooting)
+- [Development roadmap](#development-roadmap)
+- [Contributors](#contributors)
 
-## 🧭 Explore the README
+## Project overview
 
-<details open>
-<summary><strong>Click to jump to a section</strong></summary>
+PurelyProducts demonstrates the complete journey of an online retail order: discovering products, maintaining a cart, completing demo checkout, reviewing orders in an administrative workspace, assigning a delivery partner and recording delivery completion.
 
-- [What you can do](#-what-you-can-do)
-- [How the smart features work](#-how-the-smart-features-work)
-- [Checkout and estimated profit](#-checkout-and-estimated-profit)
-- [Technology and project map](#-technology-and-project-map)
-- [Run it locally](#-run-it-locally)
-- [Main workflows](#-main-workflows)
-- [Security and known limits](#-security-and-known-limits)
-- [Troubleshooting](#-troubleshooting)
-- [Contributors](#-contributors)
+The project brings together a React storefront, an Express application, persistent MongoDB data, role-based access, bilingual shopping assistance and a rule-based recommendation engine. Its objective is to demonstrate practical full-stack engineering and retail operations without requiring a real payment gateway.
 
-</details>
+## Features by role
 
-## ✨ What you can do
-
-<details open>
-<summary><strong>🛒 Customer storefront</strong></summary>
-
-- Create an account, sign in, update a profile, and save delivery addresses.
-- Browse products, inspect product details and reviews, and manage a cart.
-- Complete a simulated checkout and track order status.
-- Post reviews with optional photos and remove your own reviews.
-- Get a ₹35 delivery charge when the product subtotal is below ₹299.
-- Get 5% off the product subtotal when a single order contains at least two item units; multiple units of one product count too.
-- Chat in English or Hindi and get recommendations based on shopping activity.
-
-</details>
-
-<details>
-<summary><strong>🧰 Admin workspace</strong></summary>
-
-- Create and edit products, upload product photos, and manage stock.
-- Review customer and order details, confirm orders, and assign delivery partners.
-- Review delivery partner applications and browse partner details.
-- Inspect delivered-order revenue, saved product costs, delivery fees, partner payouts, and estimated profit.
-
-</details>
-
-<details>
-<summary><strong>🚚 Delivery partner workspace</strong></summary>
-
-- View assigned orders with customer, item, and address details.
-- Update delivery progress and mark orders delivered.
-- View delivery history, profile details, and a graph of earnings.
-- Project payout rule: ₹40 for each delivered order, regardless of item count.
-
-</details>
-
-## 🧠 How the smart features work
-
-### Personalized recommendations
-
-For a signed-in customer, the backend uses recent searches, cart additions, the current cart, and recent non-cancelled orders as interest signals. It compares those signals with product names and categories; matching descriptions can contribute with a lower weight. Recommendations are in-stock products that pass the match threshold, with products already in the cart or recent orders filtered out.
-
-> A first-time customer has no activity-based recommendations yet. If products do not match the activity, the list stays empty instead of filling with unrelated items.
-
-<details>
-<summary><strong>Recommendation API</strong></summary>
-
-| Method | Endpoint | Purpose |
+| Customer | Administrator | Delivery partner |
 | --- | --- | --- |
-| `POST` | `/api/recommendations/search` | Record a meaningful signed-in search |
-| `GET` | `/api/recommendations` | Return products matched to that customer's activity |
+| Browse, search and review products | Manage products, prices and inventory | View assigned orders |
+| Manage cart and saved addresses | Review and confirm orders | Access delivery details |
+| Complete simulated checkout | Approve and assign delivery partners | Start and complete deliveries |
+| Track orders and submit eligible reviews | Inspect customer and partner records | Review delivery history |
+| Receive personalized recommendations | Review estimated profit and stock | View earnings and profile |
+| Use English/Hindi shopping assistance | English-only management interface | English/Hindi empty-state support |
 
-</details>
+Customer language preference is retained locally. Hindi coverage is partial: product translations require populated Hindi fields, and not all pages or messages are translated. Context-specific empty states provide useful next actions when carts, admin queues or delivery lists have no records.
 
-### English and Hindi shopping assistant
+## System architecture
 
-The assistant handles greetings and general questions, checks availability against catalogue data, and explains how to add items to the cart and check out. Built-in replies support common shopping questions in both languages. When `GEMINI_API_KEY` is configured, Gemini can provide more conversational responses using relevant product information.
-
-The assistant is rate-limited. It does not place orders or read private order and address details. Endpoint: `POST /api/chat`.
-
-## 💸 Checkout and estimated profit
-
-Payment is simulated; the app does not connect to a payment gateway or charge a card. The server calculates checkout totals, checks stock, creates the order after the demo payment step, and updates inventory. Delivery costs ₹35 when the pre-discount product subtotal is under ₹299. A single order with at least two item units gets 5% off its product subtotal; multiple units of one product count. The server applies the discount and saves its amount and percentage on the order.
-
-### Admin profit report
-
-The admin report estimates profit from delivered orders that have complete checkout-time cost snapshots:
-
-```text
-Estimated profit = gross product sales - discounts - product cost + delivery fees - delivery partner payout
+```mermaid
+flowchart TD
+    C[Customer] --> UI[React and Vite]
+    A[Administrator] --> UI
+    D[Delivery partner] --> UI
+    UI --> API[Express application]
+    API --> AUTH[Passport and session middleware]
+    API --> SHOP[Catalogue and checkout]
+    API --> OPS[Admin and delivery workflows]
+    API --> SMART[Assistant and recommendations]
+    AUTH --> DB[(MongoDB)]
+    SHOP --> DB
+    OPS --> DB
+    SMART --> DB
+    SMART -. Optional .-> AI[Gemini API]
+    API -. Image uploads .-> CLOUD[Cloudinary]
+    UI -. Optional maps .-> MAP[Mapbox]
 ```
 
-| Report value | Source |
+Express serves the production React bundle and returns JSON page data for client navigation. Authentication uses server-side sessions stored in MongoDB. Mongoose models represent users, products, carts, orders, reviews and delivery-related records.
+
+### Order lifecycle
+
+```mermaid
+flowchart LR
+    P[Placed] --> C[Confirmed]
+    C --> A[Assigned]
+    A --> O[Out for delivery]
+    O --> D[Delivered]
+```
+
+Customers place demo orders; administrators confirm and assign them; delivery partners update their assigned orders. The order model also supports a cancelled status.
+
+## Intelligent shopping
+
+### Recommendation engine
+
+The recommendation system is a weighted, content-based ranking algorithm, not a trained machine-learning model.
+
+| Signal | How it contributes |
 | --- | --- |
-| Gross product sales | Selling price saved at checkout × quantity |
-| Discounts | Order-level discount saved at checkout |
-| Net product revenue | Gross product sales − discounts |
-| Product cost | Admin-entered purchase cost saved at checkout × quantity |
-| Delivery fees | Delivery charge collected for the order |
-| Partner payout | ₹40 per delivered order, or the saved payout if present |
-| Estimated profit | Net product revenue − product cost + fees − partner payout |
+| Recent searches | Match product names, categories and relevant description terms |
+| Cart history and current cart | Identify related products and categories |
+| Previous non-cancelled orders | Identify interests from earlier purchases |
+| Catalogue rating | Break ranking ties and provide fallback suggestions |
 
-<details>
-<summary><strong>Notes about profit history</strong></summary>
+The engine normalizes text, expands selected English, Hindi and Hinglish synonyms, scores relevant products, filters out unavailable products and excludes items already in the current cart or recent orders. It returns up to six suggestions. Signed-in customers without meaningful matching activity receive highly rated available products as a fallback.
 
-- Enter a purchase cost when creating or editing each product. Purchase cost is private and excluded from customer-facing product queries.
-- New checkout sessions save the selling price and purchase cost on the order, so future product edits do not change the order's snapshot.
-- Delivered orders missing cost snapshots are excluded from profit and shown as missing history. The report does not guess historical purchase costs.
-- Taxes, payment fees, returns, and other operating costs are not included. Treat the chart as an estimate from tracked costs, not accounting profit.
-- The delivery partner graph continues to show the ₹40 per delivered-order payout rule.
+### Shopping assistant
 
-</details>
+The bilingual assistant answers common shopping questions, checks catalogue availability and explains cart and checkout steps. Built-in replies work without a generative AI subscription. An optional Gemini API key enables more conversational replies using relevant catalogue information.
 
-## 🧱 Technology and project map
+The assistant has request rate limiting and a client-side 15-second response timeout. It is not an autonomous purchasing agent and does not place orders. Users should never enter passwords, card details or private addresses into chat.
 
-| Area | Tools |
+## Checkout and business rules
+
+| Rule | Value |
 | --- | --- |
-| Frontend | React, Vite, CSS |
+| Currency | INR (₹) |
+| Free delivery | Product subtotal of ₹299 or more, before discounts |
+| Delivery below threshold | ₹35 |
+| Multi-item discount | 5% when the order contains at least two units |
+| Cart limit | Seven units per product |
+| Delivery partner payout | ₹40 per delivered order |
+| Payment | Demo only |
+
+Example: two units totalling ₹400 qualify for a ₹20 discount and free delivery, resulting in a ₹380 demo order total.
+
+### Transactional checkout
+
+The server creates a time-limited demo payment session with product price and cost snapshots. On completion, it validates the session, checks the payment ID, verifies cart contents, deducts stock, creates the order and removes the cart in a MongoDB transaction. A failure before commit rolls back the transaction.
+
+The unique payment ID and transaction-level checks are designed to make retries safe. MongoDB must support transactions (Atlas or a replica set/sharded cluster); a standalone MongoDB server is insufficient. Integration and concurrency tests are still required to validate this behaviour.
+
+### Estimated profit
+
+```text
+Estimated profit = gross product sales - discounts - product cost
+                   + delivery fees - delivery partner payout
+```
+
+The report uses checkout-time price and cost snapshots for delivered orders. Orders without complete historical costs are excluded from the profit calculation rather than assigned invented costs. Taxes, returns and operating expenses are not included; this is not a full accounting statement.
+
+## Technology stack
+
+| Layer | Technology |
+| --- | --- |
+| Frontend | React, Vite, CSS, Bootstrap |
 | Backend | Node.js, Express 5 |
 | Database | MongoDB, Mongoose |
-| Authentication and sessions | Passport.js, Express Session |
-| Validation and uploads | Joi, Multer, Cloudinary |
-| Optional assistant generation | Gemini API |
-| Optional interactive profile maps | Mapbox |
+| Authentication | Passport.js, Express Session, connect-mongo |
+| Validation and security | Joi, Helmet, express-rate-limit |
+| Image uploads | Multer, Cloudinary |
+| Optional services | Gemini API, Mapbox |
+| Hosting | Render |
+
+## Repository structure
 
 ```text
 PurelyProducts/
-├── admin/        Admin product, inventory, customer, and order routes
-├── delivery/     Delivery partner routes and workflows
-├── frontend/     React source and Vite configuration
-├── models/       Mongoose data models
-├── public/       Static files and production React build
-├── user/         Customer, product, order, review, and API routes
-├── utils/        Shared helpers, including earnings calculations
-├── index.js      Express entry point and route mounting
-└── schema.js     Joi validation schemas
+├── admin/          Administrative routes and operations
+├── delivery/       Delivery partner routes and workflows
+├── frontend/       React source, page modules and Vite configuration
+├── models/         Mongoose schemas
+├── public/         Static assets and generated public/app bundle
+├── user/           Customer routes, checkout, chat and recommendations
+├── utils/          Shared server helpers
+├── index.js        Express entry point
+├── schema.js       Joi validation schemas
+├── package.json    Dependencies and scripts
+└── README.md       Project documentation
 ```
 
-React page modules and route mapping: [frontend/src/pages/README.md](frontend/src/pages/README.md).
+See [frontend page documentation](frontend/src/pages/README.md) for page mapping.
 
-## 🚀 Run it locally
+## Getting started
 
-<details open>
-<summary><strong>1. Install the app</strong></summary>
+### 1. Prerequisites
 
-You need Node.js, npm, MongoDB, and Cloudinary credentials for image uploads.
+- Node.js compatible with the installed Vite version (use Node 22.12+ or a supported newer LTS).
+- npm and Git.
+- MongoDB Atlas or a transaction-capable MongoDB deployment.
+- Cloudinary credentials for image uploads.
+
+### 2. Install dependencies
 
 ```bash
 git clone https://github.com/MAHESH549990/PurelyProducts.git
@@ -165,114 +181,116 @@ cd PurelyProducts
 npm install
 ```
 
-</details>
+### 3. Configure environment variables
 
-<details>
-<summary><strong>2. Configure environment variables</strong></summary>
-
-Create a private `.env` file in the project root. Replace the example values with your own credentials; never commit this file.
+Create a private `.env` file in the project root. Do not commit credentials.
 
 ```dotenv
 PORT=8080
 ATLAS_URL=your_mongodb_connection_string
-SECRET=your_session_secret
+SECRET=your_long_random_session_secret
 
 CLOUDINARY_CLOUD_NAME=your_cloud_name
 CLOUDINARY_API_KEY=your_cloudinary_api_key
 CLOUDINARY_API_SECRET=your_cloudinary_api_secret
 
-GEMINI_API_KEY=your_optional_gemini_api_key
-MAP_TOKEN=your_optional_mapbox_public_token
-
 ADMIN_NAME=your_admin_username
 ADMIN_EMAIL=your_admin_email
 ADMIN_PASSWORD=your_admin_password
+ADMIN_SETUP_TOKEN=your_private_bootstrap_token
+
+GEMINI_API_KEY=your_optional_gemini_api_key
+MAP_TOKEN=your_optional_mapbox_public_token
 ```
 
-</details>
+`SESSION_SECRET` is an alternative to `SECRET`. Gemini and Mapbox are optional. The admin bootstrap endpoint requires the private token in the `x-admin-setup-token` header.
 
-<details>
-<summary><strong>3. Start the server or build the frontend</strong></summary>
-
-Start Express at [http://localhost:8080](http://localhost:8080):
-
-```bash
-npm start
-```
-
-For frontend development, run Express and Vite in separate terminals:
-
-```bash
-npm run dev
-```
-
-Create the production React bundle:
+### 4. Build and run
 
 ```bash
 npm run build
 npm start
 ```
 
-Vite writes the production bundle to `public/app`. On Render, use `npm install && npm run build` as the build command and `npm start` as the start command. Configure secrets through Render's environment settings.
+Open [http://localhost:8080](http://localhost:8080). For frontend development, run `npm run dev` in a separate terminal alongside Express.
 
-</details>
+## API reference
 
-## 🔄 Main workflows
+Selected routes; protected operations require the appropriate session and role.
 
-### Customer order journey
+| Method | Endpoint | Purpose |
+| --- | --- | --- |
+| GET | `/api/products` | Read catalogue data |
+| GET | `/api/notices` | Retrieve flash notices |
+| POST | `/api/chat` | Ask the shopping assistant |
+| GET | `/api/recommendations` | Retrieve customer recommendations |
+| POST | `/api/recommendations/search` | Record a customer search |
+| POST | `/product/:id/cart` | Add a product to the cart |
+| DELETE | `/product/cart/:id` | Remove a product from the cart |
+| POST | `/product/cart/payment-session` | Start demo checkout |
+| POST | `/product/cart/payment/complete` | Complete demo checkout |
 
-```mermaid
-flowchart LR
-    A[Browse products] --> B[Add to cart]
-    B --> C[Choose saved address]
-    C --> D[Demo payment]
-    D --> E[Stock checked and order created]
-    E --> F[Admin confirms and assigns partner]
-    F --> G[Partner delivers order]
-    G --> H[Customer views order and may review]
-```
+## Deployment and costs
 
-### Product and inventory management
+The application is deployed on [Render](https://purelyproducts.onrender.com).
 
-Admins can create or edit product details, upload or replace Cloudinary images, enter purchase cost, and set on-hand stock. Saving stock sets the new quantity; it does not add to the previous quantity. Purchase cost and order snapshots support the estimated-profit report.
+| Render setting | Value |
+| --- | --- |
+| Branch | `main` |
+| Build command | `npm ci && npm run build` (requires committed lockfile) |
+| Start command | `npm start` |
+| Environment | Configure private variables in Render settings |
 
-### Delivery partner application
+The build produces `public/app`. Do not deploy a stale frontend bundle. After deployment, verify the catalogue, sign-in, checkout and role-specific pages.
 
-Customers submit an application with contact and vehicle details. Admin reviews the request; approved partners can receive order assignments.
+Free or quota-limited hosting, database and image services may be sufficient for academic use. Provider quotas, availability and pricing can change. Gemini and Mapbox are optional; no real payment gateway or mandatory paid AI service is required. Production usage may require paid infrastructure, backups and monitoring.
 
-## 🔐 Security and known limits
+## Security and limitations
 
-- Protected routes enforce the user's role on the server.
-- Login and flash sessions are stored in MongoDB, use a rolling 14-day cookie lifetime, and require a stable `SECRET` (or `SESSION_SECRET`) set in both local and Render environments.
-- Customer order access and review deletion are scoped to ownership.
-- Checkout totals and stock are calculated or checked by the backend.
-- Payment is simulated; no real card is charged.
-- Recommendations use weighted rules, not a trained machine-learning model.
-- Gemini replies depend on provider configuration and availability.
-- The `npm test` script is a placeholder; an automated test suite is not configured.
+Existing protections include server-side role and ownership checks, Joi validation, Helmet headers, request body limits, authentication rate limiting, HTTP-only session cookies and origin checking for mutating requests. Sessions use a rolling 14-day lifetime. Product cost fields are excluded from normal customer queries.
 
-## 🧯 Troubleshooting
+These controls do not constitute a completed security audit. Full CSRF coverage, password recovery, unique-cart enforcement, privacy review and transaction concurrency testing need further work. Never publish environment secrets or real payment information.
 
-<details>
-<summary><strong>MongoDB authentication or SRV lookup fails</strong></summary>
+## Testing and troubleshooting
 
-Check `ATLAS_URL`, verify the Atlas database user's credentials, and URL-encode special characters in the password. For SRV errors, check DNS SRV resolution and the Atlas hostname; a successful TCP connection by itself does not confirm SRV resolution.
+The current `npm test` script is a placeholder, not a passing automated test suite.
 
-</details>
+Before releasing changes, verify:
 
-<details>
-<summary><strong>Images, recommendations, maps, or chat are missing</strong></summary>
+- [ ] Production frontend builds successfully.
+- [ ] Customer login, logout, cart and checkout work.
+- [ ] Failed checkout leaves stock and cart consistent.
+- [ ] Repeated checkout requests do not create duplicate orders.
+- [ ] Admin can confirm and assign orders; unauthorized users cannot.
+- [ ] Delivery partners see only their assigned work and can complete delivery.
+- [ ] Empty states, Hindi preference and mobile layouts render correctly.
+- [ ] Assistant and recommendations return relevant catalogue information.
 
-- **Product/review images:** verify Cloudinary settings, multipart form submission, and server logs.
-- **Recommendations:** use the same signed-in account, search specific product names/categories, and add relevant cart or order activity.
-- **Profile map:** verify `MAP_TOKEN` and that the saved address has location data.
-- **AI-generated chat replies:** verify `GEMINI_API_KEY` and provider availability. Built-in bilingual answers do not require Gemini.
+| Problem | What to check |
+| --- | --- |
+| MongoDB authentication or SRV errors | Atlas credentials, network access, DNS and URL-encoded password |
+| Transaction errors | Replica set or supported Atlas deployment |
+| Missing frontend changes | Render build logs, correct branch, rebuild and browser refresh |
+| Missing images | Cloudinary configuration and upload logs |
+| Missing recommendations | Signed-in customer, available catalogue and relevant activity |
+| Missing AI-generated replies | Optional Gemini key and provider availability |
+| Missing map | Mapbox token and saved address |
 
-</details>
+## Development roadmap
 
-## 👥 Contributors
+Planned work is distinguished from existing functionality:
 
-| Name | Profile |
+- Complete customer and delivery localization, including product translation management.
+- Expand responsive testing and remove duplicated styles.
+- Strengthen authentication, CSRF protection, cart uniqueness and automated tests.
+- Add wishlist, address selection, cart editing and downloadable invoices.
+- Expand admin analytics, audit logs, reporting and configurable business rules.
+- Improve delivery filters, status history and confirmation workflows.
+- Improve recommendation diversity and assistant conversation context.
+
+## Contributors
+
+| Name | GitHub |
 | --- | --- |
 | Mahesh Bhatt | [@MAHESH549990](https://github.com/MAHESH549990) |
 | Rohit Singh | [@rsr200600](https://github.com/rsr200600) |
@@ -281,16 +299,4 @@ Check `ATLAS_URL`, verify the Atlas database user's credentials, and URL-encode 
 
 ---
 
-<div align="center">
-
-Made with care by the PurelyProducts team · [Open the live Website](https://purelyproducts.onrender.com) · [View the source code](https://github.com/MAHESH549990/PurelyProducts)
-
-</div>
-
-
-## Security configuration
-
-- Set a long random `SECRET` (or `SESSION_SECRET`) for sessions.
-- The one-time admin bootstrap endpoint requires an `ADMIN_SETUP_TOKEN` environment value sent as the `x-admin-setup-token` request header. Keep this token private; the endpoint returns 404 when it is missing or incorrect.
-- Account sign-in and registration are rate-limited. Express sends Helmet security headers and limits JSON/form request bodies. Mutating account, address, cart, checkout, stock, review, and delivery assignment inputs are validated on the server with Joi.
-- React forms use Bootstrap validation styles and browser constraint checks. Server-side validation remains authoritative.
+Built as a collaborative full-stack academic project. [Live application](https://purelyproducts.onrender.com) · [Repository](https://github.com/MAHESH549990/PurelyProducts)
