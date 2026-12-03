@@ -9,7 +9,7 @@
 
 [Explore the live application](https://purelyproducts.onrender.com/product) · [Source code](https://github.com/MAHESH549990/PurelyProducts)
 
-> Academic and portfolio project. Checkout is simulated; no real payment is collected.
+> Checkout is simulated; no real payment is collected.
 
 ## Contents
 
